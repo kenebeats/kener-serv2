@@ -1,0 +1,219 @@
+JUCE v8.0.4
+system typefaces visible to JUCE: 49 ; default sans = '<Sans-Serif>' ; Bahnschrift present: 0
+   Anonymous Pro
+   Anton
+   Archivo Black
+   Bitstream Charter
+   Bitter
+
+[capture alignment / circular buffer] sr=48000 block=512
+  ok   requestCapture accepted
+  ok   no heap allocation/free on audio thread (idle + capture blocks)
+  ok   capture consumed by message-thread timer
+  ok   capture window = 4.0 s
+  newest captured sample = 240127 ; last sample before the key press = 239615  (diff +512 = +10.7 ms)
+  FAIL capture contains NO audio recorded after the key press   (line 128)
+  ok   capture contains ALL audio up to the key press
+  ok   captured window contiguous across ring-buffer wrap (no gaps/duplicates)
+  ok   left/right captured aligned
+
+[capture alignment / circular buffer] sr=44100 block=480
+  ok   requestCapture accepted
+  ok   no heap allocation/free on audio thread (idle + capture blocks)
+  ok   capture consumed by message-thread timer
+  ok   capture window = 4.0 s
+  newest captured sample = 220799 ; last sample before the key press = 220319  (diff +480 = +10.9 ms)
+  FAIL capture contains NO audio recorded after the key press   (line 128)
+  ok   capture contains ALL audio up to the key press
+  ok   captured window contiguous across ring-buffer wrap (no gaps/duplicates)
+  ok   left/right captured aligned
+
+[capture alignment / circular buffer] sr=96000 block=64
+  ok   requestCapture accepted
+  ok   no heap allocation/free on audio thread (idle + capture blocks)
+  ok   capture consumed by message-thread timer
+  ok   capture window = 4.0 s
+  newest captured sample = 480063 ; last sample before the key press = 479999  (diff +64 = +0.7 ms)
+  FAIL capture contains NO audio recorded after the key press   (line 128)
+  ok   capture contains ALL audio up to the key press
+  ok   captured window contiguous across ring-buffer wrap (no gaps/duplicates)
+  ok   left/right captured aligned
+
+[reverse / swell / space render] sr=48000
+  ok   Swell '1 bar' @120 BPM = 2.000 s
+  ok   no NaN/Inf
+  reverse+swell: 23316 samples compared, worst relative error 1.06e-07
+  ok   Space 0%: output == reversed excerpt x rising t^1.6 curve
+  ok   riser starts from silence
+  Space 0%: pre-roll region before the reversed vocal peak = 0.00e+00 (silent)
+  ok   normalize -> peak = -1 dBFS
+  Space 70%: reverse-reverb build-up before the vocal, peak = 0.254
+  ok   Space 70%: reverse-reverb tail audible before the vocal hits
+  ok   level rises toward the end
+  ok   all five Swell steps give the expected length
+  render time, 4 bars (8 s), Space 100%: 116.3 ms (render thread, not audio thread)
+
+[preview playback / WAV export / drag file] sr=48000 block=512
+  ok   PLAY with no riser does nothing (no crash)
+  ok   riser rendered in background after capture
+  ok   riser available for UI/export
+  ok   dry input passes through untouched when not playing
+  ok   startPlayback arms playback
+  playback: 96000 samples, worst deviation from (dry + riser) = 0.00e+00
+  ok   playback stops by itself at the end of the riser
+  ok   output == dry + riser sample-exact (no dropouts/clicks from the player)
+  ok   no allocation on audio thread during playback
+  ok   play position reset after the end
+  ok   exportWav succeeds
+  ok   exported file is a readable audio file
+  ok   WAV: 2 ch / 24 bit / correct sample rate
+  ok   WAV length == riser length
+  WAV round-trip max error 1.19e-07 (24-bit LSB = 1.2e-7)
+  ok   WAV content identical to the riser (24-bit precision)
+  ok   exporting over an existing file works
+  ok   overwrite does not append
+  ok   drag-out temp WAV created
+
+[host integration: ON PLAY, tempo, trigger parameter] sr=48000 block=512
+  ok   riser ready
+  ok   ON PLAY: idle transport does not fire
+  ok   ON PLAY: riser fires when the host transport starts
+  ok   MANUAL: transport start does NOT fire
+  ok   host BPM read
+  ok   re-rendered after tempo change
+  riser length @100 BPM = 2.400 s (expected 2.400)
+  ok   Swell follows host tempo
+  25 small tempo steps over 1 s caused 24 re-renders
+  FAIL tempo automation does not trigger a render storm   (line 308)
+  FAIL NaN tempo from host does not cause endless re-rendering   (line 314)
+  ok   Capture Trigger parameter (rising edge) captures
+  trigger parameter value after capture = 1
+  FAIL trigger is momentary (returns to 0 so the next press works)   (line 324)
+  ok   REC off: capture refused
+
+[re-render while the riser is playing]
+  worst deviation from the riser that was playing when Swell/Space changed: 8.910e-01
+  FAIL audio already playing is never spliced with a freshly rendered riser   (line 436)
+  ok   new settings produced a different riser
+  ok   next PLAY uses the new riser
+
+[state save / restore + selection clamping]
+  ok   Swell/Space restored
+  ok   selection restored
+  ok   selection clamped inside the 4 s window
+  ok   default selection param exists
+  ok   default capture length is 0.60 s
+
+[CPU cost of processBlock, 48 kHz / 512]
+  idle (recording only): avg 0.2 us, max 31.0 us  -> 0.002 % of block budget
+  block that performs the 4 s capture copy: 223.0 us (2.09 % of budget)
+  while playing the riser: avg 1.9 us, max 28.0 us
+  ok   idle CPU < 2 % of one core's block budget
+
+[thread-safety stress: 3 s of audio thread vs. UI/param/capture/playback churn]
+  audio blocks: 7232, UI iterations: 332, slowest processBlock: 0.506 ms wall / 0.456 ms CPU (budget at 48k/512 = 10.667 ms; single-core box, wall time includes OS preemption)
+  ok   output always finite and bounded during churn
+  ok   ZERO heap allocations/frees on audio thread during churn
+  ok   worst-case processBlock CPU time < 1 ms (Debug build)
+  ok   worst-case processBlock wall time inside the 10.7 ms block budget
+
+[editor: construction, buttons, knobs, SPACE key, snapshot]
+  ok   editor constructs
+  ok   default size 760x760
+  ok   resize constrainer present (host-resizable, fixed aspect)
+  FAIL PLAY and DRAG look disabled while there is no riser (nothing to play/export)   (line 484)
+  ok   CAPTURE enabled while REC is on
+  ok   SPACE key handled by editor
+  ok   SPACE -> capture arrived
+  ok   SPACE -> riser generated
+  FAIL key-repeat within 250 ms of a capture is ignored   (line 499)
+  ok   CAPTURE button requests a capture
+  ok   REC button toggles the rec parameter off
+  ok   REC button toggles it back on
+  ok   ON PLAY selects mode, MANUAL deselects
+  ok   MANUAL selects mode, ON PLAY deselects
+  ok   riser present for PLAY test
+  ok   PLAY button starts playback
+  ok   PLAY button stops playback
+  ok   knobs drive parameters
+  ok   knob value labels update
+  ok   OPTIONS: selection preset 0.60 s
+  ok   OPTIONS: selection preset 4.00 s
+  ok   OPTIONS: normalize toggles
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_SimpleShapedText.cpp:471
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_SimpleShapedText.cpp:471
+JUCE Assertion failure in juce_Font.cpp:123
+JUCE Assertion failure in juce_Font.cpp:211
+JUCE Assertion failure in juce_SimpleShapedText.cpp:471

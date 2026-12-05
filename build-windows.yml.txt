@@ -1,0 +1,36 @@
+name: Build Windows VST3
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DKENE_BUILD_TESTS=ON
+
+      - name: Build VST3
+        run: cmake --build build --config Release --target KeneVocalRiser_VST3
+
+      - name: Package VST3
+        shell: pwsh
+        run: Compress-Archive -Path "build/KeneVocalRiser_artefacts/Release/VST3/KENE Vocal Riser.vst3" -DestinationPath KENE-Vocal-Riser-VST3.zip
+
+      - name: Upload VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: KENE-Vocal-Riser-VST3
+          path: KENE-Vocal-Riser-VST3.zip
+
+      # Tests are informational: a failure here must not stop you from getting the VST3 above.
+      - name: Build tests
+        continue-on-error: true
+        run: cmake --build build --config Release --target KeneTests
+
+      - name: Run tests
+        continue-on-error: true
+        run: build/KeneTests_artefacts/Release/KeneTests.exe

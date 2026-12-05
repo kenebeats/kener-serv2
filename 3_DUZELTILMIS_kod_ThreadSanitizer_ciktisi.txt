@@ -1,0 +1,145 @@
+JUCE v8.0.4
+system typefaces visible to JUCE: 49 ; default sans = '<Sans-Serif>' ; Bahnschrift present: 0
+   Anonymous Pro
+   Anton
+   Archivo Black
+   Bitstream Charter
+   Bitter
+
+[capture alignment / circular buffer] sr=48000 block=512
+  ok   requestCapture accepted
+  ok   no heap allocation/free on audio thread (idle + capture blocks)
+  ok   capture consumed by message-thread timer
+  ok   capture window = 4.0 s
+  newest captured sample = 239615 ; last sample before the key press = 239615  (diff +0 = +0.0 ms)
+  ok   capture contains NO audio recorded after the key press
+  ok   capture contains ALL audio up to the key press
+  ok   captured window contiguous across ring-buffer wrap (no gaps/duplicates)
+  ok   left/right captured aligned
+
+[capture alignment / circular buffer] sr=44100 block=480
+  ok   requestCapture accepted
+  ok   no heap allocation/free on audio thread (idle + capture blocks)
+  ok   capture consumed by message-thread timer
+  ok   capture window = 4.0 s
+  newest captured sample = 220319 ; last sample before the key press = 220319  (diff +0 = +0.0 ms)
+  ok   capture contains NO audio recorded after the key press
+  ok   capture contains ALL audio up to the key press
+  ok   captured window contiguous across ring-buffer wrap (no gaps/duplicates)
+  ok   left/right captured aligned
+
+[capture alignment / circular buffer] sr=96000 block=64
+  ok   requestCapture accepted
+  ok   no heap allocation/free on audio thread (idle + capture blocks)
+  ok   capture consumed by message-thread timer
+  ok   capture window = 4.0 s
+  newest captured sample = 479999 ; last sample before the key press = 479999  (diff +0 = +0.0 ms)
+  ok   capture contains NO audio recorded after the key press
+  ok   capture contains ALL audio up to the key press
+  ok   captured window contiguous across ring-buffer wrap (no gaps/duplicates)
+  ok   left/right captured aligned
+
+[reverse / swell / space render] sr=48000
+  ok   Swell '1 bar' @120 BPM = 2.000 s
+  ok   no NaN/Inf
+  reverse+swell: 23316 samples compared, worst relative error 1.06e-07
+  ok   Space 0%: output == reversed excerpt x rising t^1.6 curve
+  ok   riser starts from silence
+  Space 0%: pre-roll region before the reversed vocal peak = 0.00e+00 (silent)
+  ok   normalize -> peak = -1 dBFS
+  Space 70%: reverse-reverb build-up before the vocal, peak = 0.254
+  ok   Space 70%: reverse-reverb tail audible before the vocal hits
+  ok   level rises toward the end
+  ok   all five Swell steps give the expected length
+  render time, 4 bars (8 s), Space 100%: 751.3 ms (render thread, not audio thread)
+
+[preview playback / WAV export / drag file] sr=48000 block=512
+  ok   PLAY with no riser does nothing (no crash)
+  ok   riser rendered in background after capture
+  ok   riser available for UI/export
+  ok   dry input passes through untouched when not playing
+  ok   startPlayback arms playback
+  playback: 96000 samples, worst deviation from (dry + riser) = 0.00e+00
+  ok   playback stops by itself at the end of the riser
+  ok   output == dry + riser sample-exact (no dropouts/clicks from the player)
+  ok   no allocation on audio thread during playback
+  ok   play position reset after the end
+  ok   exportWav succeeds
+  ok   exported file is a readable audio file
+  ok   WAV: 2 ch / 24 bit / correct sample rate
+  ok   WAV length == riser length
+  WAV round-trip max error 1.19e-07 (24-bit LSB = 1.2e-7)
+  ok   WAV content identical to the riser (24-bit precision)
+  ok   exporting over an existing file works
+  ok   overwrite does not append
+  ok   drag-out temp WAV created
+
+[host integration: ON PLAY, tempo, trigger parameter] sr=48000 block=512
+  ok   riser ready
+  ok   ON PLAY: idle transport does not fire
+  ok   ON PLAY: riser fires when the host transport starts
+  ok   MANUAL: transport start does NOT fire
+  ok   host BPM read
+  ok   re-rendered after tempo change
+  riser length @100 BPM = 2.400 s (expected 2.400)
+  ok   Swell follows host tempo
+  25 small tempo steps over 1 s caused 1 re-renders
+  ok   tempo automation does not trigger a render storm
+  ok   NaN tempo from host does not cause endless re-rendering
+  ok   Capture Trigger parameter (rising edge) captures
+  trigger parameter value after capture = 0
+  ok   trigger is momentary (returns to 0 so the next press works)
+  ok   REC off: capture refused
+
+[re-render while the riser is playing]
+  worst deviation from the riser that was playing when Swell/Space changed: 0.000e+00
+  ok   audio already playing is never spliced with a freshly rendered riser
+  FAIL new settings produced a different riser   (line 438)
+  ok   next PLAY uses the new riser
+
+[state save / restore + selection clamping]
+  ok   Swell/Space restored
+  ok   selection restored
+  ok   selection clamped inside the 4 s window
+  ok   default selection param exists
+  ok   default capture length is 0.60 s
+
+[CPU cost of processBlock, 48 kHz / 512]
+  idle (recording only): avg 2.8 us, max 120.0 us  -> 0.026 % of block budget
+  block that performs the 4 s capture copy: 2710.0 us (25.41 % of budget)
+  while playing the riser: avg 30.9 us, max 159.0 us
+  ok   idle CPU < 2 % of one core's block budget
+
+[thread-safety stress: 3 s of audio thread vs. UI/param/capture/playback churn]
+  audio blocks: 4712, UI iterations: 209, slowest processBlock: 15.620 ms wall / 7.176 ms CPU (budget at 48k/512 = 10.667 ms; single-core box, wall time includes OS preemption)
+  ok   output always finite and bounded during churn
+  ok   ZERO heap allocations/frees on audio thread during churn
+  FAIL worst-case processBlock CPU time < 1 ms (Debug build)   (line 381)
+  FAIL worst-case processBlock wall time inside the 10.7 ms block budget   (line 382)
+
+[editor: construction, buttons, knobs, SPACE key, snapshot]
+  ok   editor constructs
+  ok   default size 760x760
+  ok   resize constrainer present (host-resizable, fixed aspect)
+  ok   PLAY and DRAG look disabled while there is no riser (nothing to play/export)
+  ok   CAPTURE enabled while REC is on
+  ok   SPACE key handled by editor
+  ok   SPACE -> capture arrived
+  ok   SPACE -> riser generated
+  ok   key-repeat within 250 ms of a capture is ignored
+  ok   CAPTURE button requests a capture
+  ok   REC button toggles the rec parameter off
+  ok   REC button toggles it back on
+  ok   ON PLAY selects mode, MANUAL deselects
+  ok   MANUAL selects mode, ON PLAY deselects
+  ok   riser present for PLAY test
+  ok   PLAY button starts playback
+  ok   PLAY button stops playback
+  ok   knobs drive parameters
+  ok   knob value labels update
+  ok   OPTIONS: selection preset 0.60 s
+  ok   OPTIONS: selection preset 4.00 s
+  ok   OPTIONS: normalize toggles
+  snapshot written: /tmp/audit/tsan.png (760x760)
+
+==== 93 checks passed, 3 FAILED ====
